@@ -168,7 +168,7 @@ export function RoutineView() {
       </section>
 
       {pickerOpen ? (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-[#1F2A44]/40 p-3 sm:items-center">
+        <div className="app-modal fixed inset-0 z-40 flex items-end justify-center bg-[#1F2A44]/40 sm:items-center">
           <div className="max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-[32px] bg-white shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-[#1F2A44]/10 p-4">
               <h2 className="text-2xl font-black">Add a card</h2>

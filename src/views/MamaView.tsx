@@ -11,6 +11,19 @@ import {
 } from '../data/practices'
 import { useAppState } from '../state/AppState'
 
+async function lockApp() {
+  await fetch('/lock', { method: 'POST', credentials: 'same-origin' })
+  if ('caches' in window) {
+    const keys = await caches.keys()
+    await Promise.all(keys.map((key) => caches.delete(key)))
+  }
+  if ('serviceWorker' in navigator) {
+    const registrations = await navigator.serviceWorker.getRegistrations()
+    await Promise.all(registrations.map((registration) => registration.unregister()))
+  }
+  window.location.assign('/')
+}
+
 export function MamaView() {
   const { state, toggleExercise, setNotes } = useAppState()
   const [openId, setOpenId] = useState<string | null>(EXERCISES[0]?.id ?? null)
@@ -26,6 +39,15 @@ export function MamaView() {
             <p className="text-lg font-bold text-[#5B6785]">Daily exercises, kind scripts, and therapy notes.</p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            void lockApp()
+          }}
+          className="mt-4 min-h-12 rounded-2xl bg-[#FFF1DE] px-4 text-lg font-black"
+        >
+          Lock
+        </button>
       </section>
 
       <section>

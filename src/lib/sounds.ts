@@ -80,3 +80,37 @@ export function playCelebrationChime(): void {
   tone(ctx, 1046.5, start + 0.32, 0.34, 0.18, 'sine')
   tone(ctx, 1318.51, start + 0.4, 0.28, 0.1, 'sine')
 }
+
+let welcomePlayed = false
+
+function playWelcomeNotes(ctx: AudioContext): void {
+  const start = ctx.currentTime + 0.02
+  tone(ctx, 659.25, start, 0.14, 0.16, 'triangle')
+  tone(ctx, 783.99, start + 0.12, 0.14, 0.16, 'triangle')
+  tone(ctx, 987.77, start + 0.24, 0.16, 0.17, 'triangle')
+  tone(ctx, 1318.51, start + 0.38, 0.28, 0.18, 'sine')
+  tone(ctx, 1046.5, start + 0.5, 0.22, 0.12, 'sine')
+  tone(ctx, 1567.98, start + 0.62, 0.32, 0.1, 'sine')
+}
+
+export function hasPlayedWelcome(): boolean {
+  return welcomePlayed
+}
+
+export async function tryPlayWelcomeJingle(): Promise<boolean> {
+  if (welcomePlayed) return true
+  const ctx = getAudioContext()
+  if (!ctx) return false
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume()
+    } catch {
+      return false
+    }
+  }
+  if (ctx.state !== 'running') return false
+  unlockAudio()
+  playWelcomeNotes(ctx)
+  welcomePlayed = true
+  return true
+}

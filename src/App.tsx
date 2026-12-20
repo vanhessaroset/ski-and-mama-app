@@ -17,13 +17,14 @@ const TABS: { id: TabId; label: string; icon: string }[] = [
 ]
 
 export default function App() {
-  const { state, toggleSound, speechHint, speakingPhrase } = useAppState()
+  const { state, toggleSound, speechHint, speakingPhrase, showWelcome, playWelcome } = useAppState()
   const [tab, setTab] = useState<TabId>('today')
 
   useEffect(() => {
     const unlock = () => {
       unlockAudio()
       unlockSpeech()
+      playWelcome(false)
     }
     window.addEventListener('pointerdown', unlock, { passive: true })
     window.addEventListener('keydown', unlock)
@@ -31,10 +32,10 @@ export default function App() {
       window.removeEventListener('pointerdown', unlock)
       window.removeEventListener('keydown', unlock)
     }
-  }, [])
+  }, [playWelcome])
 
   return (
-    <div className="mx-auto flex min-h-svh max-w-7xl flex-col px-3 pb-32 pt-3 sm:px-5">
+    <div className="app-shell mx-auto flex min-h-svh max-w-7xl flex-col px-3 pt-3 sm:px-5">
       <header className="mb-3 hidden items-center justify-between gap-3 rounded-[28px] bg-white/90 px-3 py-2 shadow-sm sm:mb-4 sm:flex sm:px-4 sm:py-3">
         <div className="flex items-center gap-3">
           <img src={iconSrc('wave')} alt="" className="h-12 w-12 rounded-2xl object-cover" />
@@ -65,6 +66,16 @@ export default function App() {
         </button>
       </div>
 
+      {showWelcome ? (
+        <button
+          type="button"
+          onClick={() => playWelcome(true)}
+          className="mb-3 min-h-14 rounded-[24px] bg-[#FFC20E] px-4 text-xl font-black text-[#1F2A44] shadow-sm"
+        >
+          Hi Ski! Tap for a hello
+        </button>
+      ) : null}
+
       {speakingPhrase ? (
         <p className="mb-3 rounded-2xl bg-[#E8F3FF] px-4 py-2 text-center text-lg font-black text-[#1F2A44]" role="status">
           Speaking: {speakingPhrase}
@@ -83,7 +94,7 @@ export default function App() {
         {tab === 'mama' ? <MamaView /> : null}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#1F2A44]/10 bg-white/95 px-3 py-2 backdrop-blur">
+      <nav className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-[#1F2A44]/10 bg-white/95 px-3 py-2 backdrop-blur">
         <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2">
           {TABS.map((item) => (
             <button

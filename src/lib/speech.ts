@@ -48,15 +48,37 @@ function refreshVoices(): void {
   if (voices.length > 0) voicesReady = true
 }
 
+const PREFERRED_VOICE =
+  /samantha|karen|moira|tessa|fiona|victoria|allison|ava|susan|nicky|siri|google us english|google uk english female|microsoft (aria|jenny|ana|michelle|sonia|libby)|female|woman/i
+const AVOID_VOICE =
+  /male|man\b|daniel|david|alex|fred|tom|arthur|aaron|gordon|james|mark|rishi|oliver|lee|ralph|bruce|junior|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|pipe organ|trinoids|whisper|zarvox|novelty/i
+
+function scoreVoice(voice: SpeechSynthesisVoice): number {
+  const name = voice.name
+  const lang = voice.lang.toLowerCase()
+  if (!lang.startsWith('en')) return -100
+  let score = 10
+  if (lang.startsWith('en-us')) score += 8
+  else if (lang.startsWith('en-gb') || lang.startsWith('en-au') || lang.startsWith('en-ie')) score += 4
+  if (PREFERRED_VOICE.test(name)) score += 20
+  if (AVOID_VOICE.test(name)) score -= 30
+  if (/premium|enhanced|neural|natural/i.test(name)) score += 6
+  if (voice.default) score += 1
+  return score
+}
+
 function pickEnglishVoice(): SpeechSynthesisVoice | undefined {
   refreshVoices()
-  return (
-    voices.find((voice) => voice.lang === 'en-US' && /female|samantha|karen|moira|google us english/i.test(voice.name)) ??
-    voices.find((voice) => voice.lang.toLowerCase().startsWith('en-us')) ??
-    voices.find((voice) => voice.lang.toLowerCase().startsWith('en')) ??
-    voices.find((voice) => voice.default) ??
-    voices[0]
-  )
+  const ranked = [...voices].sort((left, right) => scoreVoice(right) - scoreVoice(left))
+  return ranked.find((voice) => scoreVoice(voice) > 0) ?? ranked[0]
+}
+
+function deliveryFor(text: string, rate: number): { rate: number; pitch: number } {
+  const slow = rate <= 0.8
+  const cheerful = /good job|great job|hi,? ski|yay|you did it|proud/i.test(text)
+  if (slow) return { rate, pitch: 1.12 }
+  if (cheerful) return { rate: Math.max(rate, 0.98), pitch: 1.28 }
+  return { rate: Math.max(rate, 0.94), pitch: 1.22 }
 }
 
 function clearSpeakTimer(): void {
@@ -111,8 +133,9 @@ function speakNow(text: string, rate: number, token: number, onEnd?: () => void)
 
   const utterance = new SpeechSynthesisUtterance(text)
   const voice = pickEnglishVoice()
-  utterance.rate = rate
-  utterance.pitch = 1.05
+  const delivery = deliveryFor(text, rate)
+  utterance.rate = delivery.rate
+  utterance.pitch = delivery.pitch
   utterance.volume = 1
   if (voice) {
     utterance.voice = voice
@@ -182,7 +205,7 @@ export function speak(text: string, options?: SpeakOptions): void {
   unlockSpeech()
   clearSpeakTimer()
   const token = ++generation
-  const rate = options?.rate ?? 0.86
+  const rate = options?.rate ?? 0.96
   const needsGap = engine.speaking || engine.pending || Boolean(currentUtterance)
 
   const start = () => speakNow(phrase, rate, token, options?.onEnd)

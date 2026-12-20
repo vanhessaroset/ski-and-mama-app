@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { DEFAULT_ROUTINES } from '../data/routines'
 import { completionKey, loadState, newItemId, saveState } from '../lib/storage'
-import { playCelebrationChime, playDoneChime, unlockAudio } from '../lib/sounds'
+import { hasPlayedWelcome, playCelebrationChime, playDoneChime, tryPlayWelcomeJingle, unlockAudio } from '../lib/sounds'
 import { getSpeechStatus, prepareSpeech, speak, stopSpeech, subscribeSpeech, unlockSpeech } from '../lib/speech'
 import type { AppState, DayName, HowToId, PresetId, TherapyNotes } from '../types'
 
@@ -18,6 +18,8 @@ type Store = {
   mamaEdit: boolean
   speakingPhrase: string | null
   speechHint: string | null
+  showWelcome: boolean
+  playWelcome: (speakHello?: boolean) => void
   setMamaEdit: (value: boolean) => void
   setDay: (day: DayName) => void
   setPreset: (preset: PresetId) => void
@@ -46,6 +48,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(() => loadState())
   const [mamaEdit, setMamaEdit] = useState(false)
   const [speechStatus, setSpeechStatus] = useState(() => getSpeechStatus())
+  const [showWelcome, setShowWelcome] = useState(false)
 
   useEffect(() => {
     prepareSpeech()
@@ -62,7 +65,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const speakText = useCallback(
-    (text: string, rate = 0.86, onEnd?: () => void) => {
+    (text: string, rate = 0.96, onEnd?: () => void) => {
       unlockSound()
       speak(text, { rate, enabled: state.soundOn, onEnd })
     },
@@ -77,8 +80,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const praise = useCallback(() => {
     unlockSound()
     if (state.soundOn) playCelebrationChime()
-    speak('Good job, Ski!', { rate: 0.9, enabled: state.soundOn })
+    speak('Good job, Ski!', { rate: 0.98, enabled: state.soundOn })
   }, [state.soundOn, unlockSound])
+
+  const playWelcome = useCallback(
+    (speakHello = false) => {
+      if (!state.soundOn || hasPlayedWelcome()) {
+        return
+      }
+      unlockSound()
+      void tryPlayWelcomeJingle().then((played) => {
+        if (!played) {
+          setShowWelcome(true)
+          return
+        }
+        setShowWelcome(false)
+        if (speakHello) speak('Hi, Ski!', { rate: 1, enabled: true })
+      })
+    },
+    [state.soundOn, unlockSound],
+  )
+
+  useEffect(() => {
+    playWelcome(false)
+  }, [playWelcome])
 
   const value = useMemo<Store>(
     () => ({
@@ -89,6 +114,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setPreset: (preset) => setState((current) => ({ ...current, preset })),
       speakingPhrase: speechStatus.speaking ? speechStatus.phrase : null,
       speechHint: state.soundOn ? speechStatus.hint : null,
+      showWelcome: state.soundOn && showWelcome,
+      playWelcome,
       toggleSound: () =>
         setState((current) => {
           unlockSound()
@@ -192,7 +219,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           therapyNotes: { ...current.therapyNotes, ...patch },
         })),
     }),
-    [celebrateDone, mamaEdit, praise, speakText, speechStatus.hint, speechStatus.phrase, speechStatus.speaking, state, unlockSound],
+    [celebrateDone, mamaEdit, playWelcome, praise, showWelcome, speakText, speechStatus.hint, speechStatus.phrase, speechStatus.speaking, state, unlockSound],
   )
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>
