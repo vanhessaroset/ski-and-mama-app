@@ -40,7 +40,7 @@ const MIME = {
 }
 
 function appPassword() {
-  return process.env.SKI_MAMA_PASSWORD || ''
+  return (process.env.SKI_MAMA_PASSWORD || '').trim()
 }
 
 function sessionKey() {
@@ -240,7 +240,17 @@ function sendFile(res, filePath) {
   fs.createReadStream(filePath).pipe(res)
 }
 
+function passwordFromBody(body) {
+  if (body == null) return ''
+  if (typeof body === 'string') return (new URLSearchParams(body).get('password') || '').trim()
+  if (Buffer.isBuffer(body)) return (new URLSearchParams(body.toString('utf8')).get('password') || '').trim()
+  if (typeof body === 'object' && typeof body.password === 'string') return body.password.trim()
+  return ''
+}
+
 function readBody(req) {
+  if (req.body != null) return Promise.resolve(req.body)
+  if (req.readableEnded) return Promise.resolve('')
   return new Promise((resolve, reject) => {
     const chunks = []
     let size = 0
@@ -305,7 +315,7 @@ export async function handleRequest(req, res) {
     }
     try {
       const body = await readBody(req)
-      const submitted = new URLSearchParams(body).get('password') || ''
+      const submitted = passwordFromBody(body)
       if (!safeEqual(submitted, password)) {
         recordAttempt(ip)
         send(res, 401, lockPage({ error: 'That password did not match. Try again.' }), {
