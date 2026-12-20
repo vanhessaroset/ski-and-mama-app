@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { iconSrc } from './data/catalog'
+import { unlockAudio } from './lib/sounds'
+import { unlockSpeech } from './lib/speech'
 import { useAppState } from './state/AppState'
 import type { TabId } from './types'
 import { HowToView } from './views/HowToView'
@@ -15,8 +17,21 @@ const TABS: { id: TabId; label: string; icon: string }[] = [
 ]
 
 export default function App() {
-  const { state, toggleSound } = useAppState()
+  const { state, toggleSound, speechHint, speakingPhrase } = useAppState()
   const [tab, setTab] = useState<TabId>('today')
+
+  useEffect(() => {
+    const unlock = () => {
+      unlockAudio()
+      unlockSpeech()
+    }
+    window.addEventListener('pointerdown', unlock, { passive: true })
+    window.addEventListener('keydown', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [])
 
   return (
     <div className="mx-auto flex min-h-svh max-w-7xl flex-col px-3 pb-32 pt-3 sm:px-5">
@@ -49,6 +64,17 @@ export default function App() {
           {state.soundOn ? 'Sound on' : 'Muted'}
         </button>
       </div>
+
+      {speakingPhrase ? (
+        <p className="mb-3 rounded-2xl bg-[#E8F3FF] px-4 py-2 text-center text-lg font-black text-[#1F2A44]" role="status">
+          Speaking: {speakingPhrase}
+        </p>
+      ) : null}
+      {speechHint ? (
+        <p className="mb-3 rounded-2xl bg-[#FFF1DE] px-4 py-2 text-center text-base font-bold text-[#5B6785]" role="status">
+          {speechHint}
+        </p>
+      ) : null}
 
       <main className="flex-1">
         {tab === 'today' ? <RoutineView /> : null}

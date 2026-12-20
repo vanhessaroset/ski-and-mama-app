@@ -32,6 +32,22 @@ textarea {
   font-family: inherit;
 }
 
+.speaker-speaking {
+  animation: speaker-pulse 900ms ease-in-out infinite;
+}
+
+@keyframes speaker-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(47, 128, 237, 0.45);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 8px rgba(47, 128, 237, 0);
+  }
+}
+
 .star-pop {
   animation: star-pop 700ms ease-out;
 }
@@ -80,7 +96,8 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .star-pop,
   .bubble-in,
-  .bubble-out {
+  .bubble-out,
+  .speaker-speaking {
     animation: none;
   }
 }

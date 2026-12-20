@@ -13,20 +13,20 @@ function TalkCard({
   title: string
   phrase: string
 }) {
-  const { speakText } = useAppState()
+  const { speakText, speakingPhrase } = useAppState()
   return (
     <article className="relative rounded-[28px] border-[6px] border-[#1F2A44] bg-white p-4 text-center shadow-sm">
       <button type="button" onClick={() => speakText(phrase)} className="w-full">
         <img src={iconSrc(icon)} alt="" className="mx-auto h-28 w-28 rounded-2xl object-cover" />
         <h3 className="mt-3 text-2xl font-black">{title}</h3>
       </button>
-      <SpeakerButton label={title} onSpeak={() => speakText(phrase)} />
+      <SpeakerButton label={title} speaking={speakingPhrase === phrase} onSpeak={() => speakText(phrase)} />
     </article>
   )
 }
 
 export function TalkView() {
-  const { state, speakText, addStar, setTargetWord } = useAppState()
+  const { state, speakText, addStar, setTargetWord, celebrateDone, speakingPhrase } = useAppState()
 
   return (
     <div className="space-y-6">
@@ -68,20 +68,27 @@ export function TalkView() {
                   <button
                     type="button"
                     onClick={() => speakText(item.phrase, 0.7)}
-                    className="min-h-12 rounded-2xl bg-[#FFF1DE] px-4 text-lg font-black"
+                    className={`min-h-12 rounded-2xl px-4 text-lg font-black ${
+                      speakingPhrase === item.phrase ? 'bg-[#2F80ED] text-white' : 'bg-[#FFF1DE]'
+                    }`}
                   >
                     Hear slowly
                   </button>
                   <button
                     type="button"
                     onClick={() => speakText(item.phrase, 0.92)}
-                    className="min-h-12 rounded-2xl bg-[#1F2A44] px-4 text-lg font-black text-white"
+                    className={`min-h-12 rounded-2xl px-4 text-lg font-black text-white ${
+                      speakingPhrase === item.phrase ? 'bg-[#2F80ED]' : 'bg-[#1F2A44]'
+                    }`}
                   >
                     Hear normal
                   </button>
                   <button
                     type="button"
-                    onClick={() => addStar(item.id)}
+                    onClick={() => {
+                      addStar(item.id)
+                      celebrateDone()
+                    }}
                     className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[#FFC20E] px-4 text-lg font-black"
                   >
                     <StarIcon className="h-6 w-6" />
@@ -131,7 +138,11 @@ export function TalkView() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => word && addStar(starId)}
+                  onClick={() => {
+                    if (!word) return
+                    addStar(starId)
+                    celebrateDone()
+                  }}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#FFC20E] px-4 text-lg font-black"
                 >
                   <StarIcon className="h-6 w-6" />

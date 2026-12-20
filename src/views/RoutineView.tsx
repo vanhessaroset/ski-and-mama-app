@@ -23,6 +23,7 @@ export function RoutineView() {
     resetRoutine,
     speakText,
     praise,
+    speakingPhrase,
   } = useAppState()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerCategory, setPickerCategory] = useState<CategoryId | 'all'>('all')
@@ -148,6 +149,7 @@ export function RoutineView() {
               canMoveUp={index > 0}
               canMoveDown={index < cards.length - 1}
               celebrate={celebrateId === item.id}
+              speaking={speakingPhrase === card.phrase}
               onToggle={() => {
                 const willComplete = !done
                 toggleCard(item.id)

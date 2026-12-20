@@ -9,18 +9,22 @@ import {
 } from 'react'
 import { DEFAULT_ROUTINES } from '../data/routines'
 import { completionKey, loadState, newItemId, saveState } from '../lib/storage'
-import { prepareSpeech, speak } from '../lib/speech'
+import { playCelebrationChime, playDoneChime, unlockAudio } from '../lib/sounds'
+import { getSpeechStatus, prepareSpeech, speak, stopSpeech, subscribeSpeech, unlockSpeech } from '../lib/speech'
 import type { AppState, DayName, HowToId, PresetId, TherapyNotes } from '../types'
 
 type Store = {
   state: AppState
   mamaEdit: boolean
+  speakingPhrase: string | null
+  speechHint: string | null
   setMamaEdit: (value: boolean) => void
   setDay: (day: DayName) => void
   setPreset: (preset: PresetId) => void
   toggleSound: () => void
-  speakText: (text: string, rate?: number) => void
+  speakText: (text: string, rate?: number, onEnd?: () => void) => void
   praise: () => void
+  celebrateDone: () => void
   completedIds: string[]
   toggleCard: (id: string) => void
   resetDay: () => void
@@ -41,25 +45,40 @@ const AppStateContext = createContext<Store | null>(null)
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(() => loadState())
   const [mamaEdit, setMamaEdit] = useState(false)
+  const [speechStatus, setSpeechStatus] = useState(() => getSpeechStatus())
 
   useEffect(() => {
     prepareSpeech()
+    return subscribeSpeech(setSpeechStatus)
   }, [])
 
   useEffect(() => {
     saveState(state)
   }, [state])
 
+  const unlockSound = useCallback(() => {
+    unlockAudio()
+    unlockSpeech()
+  }, [])
+
   const speakText = useCallback(
-    (text: string, rate = 0.86) => {
-      speak(text, { rate, enabled: state.soundOn })
+    (text: string, rate = 0.86, onEnd?: () => void) => {
+      unlockSound()
+      speak(text, { rate, enabled: state.soundOn, onEnd })
     },
-    [state.soundOn],
+    [state.soundOn, unlockSound],
   )
 
+  const celebrateDone = useCallback(() => {
+    unlockSound()
+    if (state.soundOn) playDoneChime()
+  }, [state.soundOn, unlockSound])
+
   const praise = useCallback(() => {
+    unlockSound()
+    if (state.soundOn) playCelebrationChime()
     speak('Good job, Ski!', { rate: 0.9, enabled: state.soundOn })
-  }, [state.soundOn])
+  }, [state.soundOn, unlockSound])
 
   const value = useMemo<Store>(
     () => ({
@@ -68,9 +87,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setMamaEdit,
       setDay: (day) => setState((current) => ({ ...current, selectedDay: day })),
       setPreset: (preset) => setState((current) => ({ ...current, preset })),
-      toggleSound: () => setState((current) => ({ ...current, soundOn: !current.soundOn })),
+      speakingPhrase: speechStatus.speaking ? speechStatus.phrase : null,
+      speechHint: state.soundOn ? speechStatus.hint : null,
+      toggleSound: () =>
+        setState((current) => {
+          unlockSound()
+          if (current.soundOn) stopSpeech()
+          return { ...current, soundOn: !current.soundOn }
+        }),
       speakText,
       praise,
+      celebrateDone,
       completedIds: state.completed[completionKey(state.selectedDay, state.preset)] ?? [],
       toggleCard: (id) =>
         setState((current) => {
@@ -165,7 +192,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           therapyNotes: { ...current.therapyNotes, ...patch },
         })),
     }),
-    [mamaEdit, praise, speakText, state],
+    [celebrateDone, mamaEdit, praise, speakText, speechStatus.hint, speechStatus.phrase, speechStatus.speaking, state, unlockSound],
   )
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>

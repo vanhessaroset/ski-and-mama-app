@@ -10,6 +10,7 @@ type Props = {
   canMoveUp: boolean
   canMoveDown: boolean
   celebrate: boolean
+  speaking: boolean
   onToggle: () => void
   onSpeak: () => void
   onMoveUp: () => void
@@ -24,6 +25,7 @@ export function RoutineCard({
   canMoveUp,
   canMoveDown,
   celebrate,
+  speaking,
   onToggle,
   onSpeak,
   onMoveUp,
@@ -62,7 +64,7 @@ export function RoutineCard({
           <StarIcon className="h-10 w-10" />
         </span>
       ) : null}
-      <SpeakerButton label={card.title} onSpeak={onSpeak} />
+      <SpeakerButton label={card.title} speaking={speaking} onSpeak={onSpeak} />
       {done && !mamaEdit ? (
         <div className="pointer-events-none absolute inset-0 rounded-[22px] bg-[#FFC20E]/10" />
       ) : null}

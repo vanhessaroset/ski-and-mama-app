@@ -23,7 +23,7 @@ function StepList({
   steps: HowToStep[]
   color: string
 }) {
-  const { state, toggleHowTo, resetHowTo, speakText, praise } = useAppState()
+  const { state, toggleHowTo, resetHowTo, speakText, praise, celebrateDone, speakingPhrase } = useAppState()
   const done = state.howToDone[guide]
 
   return (
@@ -53,8 +53,12 @@ function StepList({
                     const willComplete = !checked
                     toggleHowTo(guide, index)
                     if (willComplete) {
-                      speakText(step.phrase)
-                      if (last) praise()
+                      if (last) {
+                        speakText(step.phrase, 0.86, () => praise())
+                      } else {
+                        celebrateDone()
+                        speakText(step.phrase)
+                      }
                     }
                   }}
                   className="flex min-h-[180px] w-full items-center gap-4 p-4 text-left"
@@ -72,7 +76,11 @@ function StepList({
                     )}
                   </div>
                 </button>
-                <SpeakerButton label={step.title} onSpeak={() => speakText(step.phrase)} />
+                <SpeakerButton
+                  label={step.title}
+                  speaking={speakingPhrase === step.phrase}
+                  onSpeak={() => speakText(step.phrase)}
+                />
                 <div className="flex items-center justify-end px-4 pb-3">
                   {last ? <StarIcon className="h-10 w-10" /> : <Arrow />}
                 </div>
@@ -86,7 +94,7 @@ function StepList({
 }
 
 function CalmGuide() {
-  const { state, toggleHowTo, speakText, praise } = useAppState()
+  const { state, toggleHowTo, speakText, praise, celebrateDone, speakingPhrase } = useAppState()
   const [phase, setPhase] = useState<'idle' | 'in' | 'out' | 'done'>('idle')
   const [breath, setBreath] = useState(0)
   const done = state.howToDone.calm
@@ -152,8 +160,10 @@ function CalmGuide() {
               <button
                 type="button"
                 onClick={() => {
+                  const willComplete = !checked
                   toggleHowTo('calm', index)
                   speakText(card.phrase)
+                  if (willComplete) celebrateDone()
                 }}
                 className="w-full"
               >
@@ -166,7 +176,11 @@ function CalmGuide() {
                   </span>
                 ) : null}
               </button>
-              <SpeakerButton label={card.title} onSpeak={() => speakText(card.phrase)} />
+              <SpeakerButton
+                label={card.title}
+                speaking={speakingPhrase === card.phrase}
+                onSpeak={() => speakText(card.phrase)}
+              />
             </article>
           )
         })}
