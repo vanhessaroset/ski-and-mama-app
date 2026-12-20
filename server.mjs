@@ -278,7 +278,7 @@ function serveUnlocked(req, res, url) {
   sendFile(res, path.join(APP_BUILD, 'index.html'))
 }
 
-const server = http.createServer(async (req, res) => {
+export async function handleRequest(req, res) {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`)
 
   if (req.method === 'GET' && PUBLIC_FILES.has(url.pathname)) {
@@ -357,8 +357,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   serveUnlocked(req, res, url)
-})
+}
 
-server.listen(PORT, HOST, () => {
-  console.log(`Ski & Mama listening on http://127.0.0.1:${PORT}`)
-})
+export default handleRequest
+
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isDirectRun) {
+  const server = http.createServer((req, res) => {
+    void handleRequest(req, res)
+  })
+  server.listen(PORT, HOST, () => {
+    console.log(`Ski & Mama listening on http://127.0.0.1:${PORT}`)
+  })
+}
